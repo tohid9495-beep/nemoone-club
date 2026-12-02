@@ -18,6 +18,18 @@ jobs:
       - name: Extract project
         run: unzip -o nemoone-club-source.zip -d .
 
+      - name: Fix Java JVM target
+        run: |
+          cat >> app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
