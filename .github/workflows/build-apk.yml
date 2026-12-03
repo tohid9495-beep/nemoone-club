@@ -7,42 +7,44 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check source ZIP
+      - name: Find source ZIP
+        shell: bash
         run: |
-          test -f nemoone-club-v2-source-1.zip
+          if [ -f nemoone-club-source.zip ]; then
+            echo "SOURCE_ZIP=nemoone-club-source.zip" >> "$GITHUB_ENV"
+          elif [ -f nemoone-club-v2-source-1.zip ]; then
+            echo "SOURCE_ZIP=nemoone-club-v2-source-1.zip" >> "$GITHUB_ENV"
+          else
+            echo "ERROR: Source ZIP not found"
+            ls -la
+            exit 1
+          fi
 
-      - name: Extract project
-        run: unzip -o nemoone-club-v2-source-1.zip -d .
+      - name: Extract Android project
+        run: unzip -o "$SOURCE_ZIP" -d .
 
-      - name: Check SMS permission code
+      - name: Verify project files
         run: |
-          echo "===== ANDROID MANIFEST ====="
-          cat app/src/main/AndroidManifest.xml
-          echo "===== MAIN ACTIVITY ====="
-          cat app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
+          test -f app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+          echo "Project files verified successfully"
 
-      - name: Fix Java JVM target
-        run: |
-          cat >> app/build.gradle.kts <<'EOF'
-
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-          }
-          EOF
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -51,19 +53,26 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Build APK
-        run: gradle :app:assembleDebug
+      - name: Build Nemoone Club APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Verify APK
+        run: |
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: nemoone-club-v2-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 14
