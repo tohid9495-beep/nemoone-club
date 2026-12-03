@@ -17,10 +17,10 @@ jobs:
 
       - name: Check source ZIP
         run: |
-          test -f nemoone-club-v2-source.zip
+          test -f nemoone-club-v2-source-1.zip
 
       - name: Extract project
-        run: unzip -o nemoone-club-v2-source.zip -d .
+        run: unzip -o nemoone-club-v2-source-1.zip -d .
 
       - name: Check SMS permission code
         run: |
