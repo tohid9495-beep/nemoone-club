@@ -27,6 +27,13 @@ jobs:
       - name: Extract Android project
         run: unzip -o source.zip -d .
 
+      - name: Inspect failing Kotlin source
+        run: |
+          echo "---- MainActivity.kt lines 125-145 ----"
+          nl -ba app/src/main/java/ir/nemooneshop/club/MainActivity.kt | sed -n '125,145p'
+          echo "---- singleLine occurrences ----"
+          grep -n -C 3 "singleLine" app/src/main/java/ir/nemooneshop/club/MainActivity.kt || true
+
       - name: Verify project
         run: |
           test -f settings.gradle.kts
