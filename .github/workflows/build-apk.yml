@@ -18,32 +18,58 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Find source ZIP
-        shell: bash
+      - name: Restore source ZIP
         run: |
-          if [ -f nemoone-club-source.zip ]; then
-            echo "SOURCE_ZIP=nemoone-club-source.zip" >> "$GITHUB_ENV"
-          elif [ -f nemoone-club-v2-source-1.zip ]; then
-            echo "SOURCE_ZIP=nemoone-club-v2-source-1.zip" >> "$GITHUB_ENV"
-          else
-            echo "ERROR: Source ZIP not found"
-            ls -la
-            exit 1
-          fi
+          curl -fL --retry 3 "https://raw.githubusercontent.com/tohid9495-beep/nemoone-club/1443894123d53f497baec13c47d7685e190ea283/nemoone-club-v2-source-1.zip" -o source.zip
+          test -s source.zip
+          unzip -t source.zip
 
       - name: Extract Android project
-        run: unzip -o "$SOURCE_ZIP" -d .
+        run: unzip -o source.zip -d .
 
-      - name: Verify project files
+      - name: Verify project
         run: |
           test -f settings.gradle.kts
           test -f build.gradle.kts
           test -f app/build.gradle.kts
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/ir/nemooneshop/club/MainActivity.kt
-          echo "Project files verified successfully"
 
-      - name: Setup Java 17
+      - name: Fix Java and app version
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("app/build.gradle.kts")
+          source = path.read_text()
+
+          if "compileOptions {" not in source:
+              match = re.search(r"android\s*\{", source)
+              if not match:
+                  raise SystemExit("android block not found")
+              insertion = """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          """
+              source = source[:match.start()] + insertion + source[match.end():]
+
+          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 2", source, count=1)
+          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.1.0"', source, count=1)
+
+          if a != 1 or b != 1:
+              raise SystemExit("Version fields not found")
+
+          path.write_text(source)
+          PY
+
+          grep -A4 "compileOptions" app/build.gradle.kts
+          grep -E "versionCode|versionName" app/build.gradle.kts
+
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,16 +78,15 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Build Nemoone Club APK
+      - name: Build APK
         run: gradle :app:assembleDebug --no-daemon
 
       - name: Verify APK
