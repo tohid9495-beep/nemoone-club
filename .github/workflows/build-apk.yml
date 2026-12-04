@@ -27,6 +27,22 @@ jobs:
       - name: Extract Android project
         run: unzip -o source.zip -d .
 
+      - name: Fix EditText single-line property
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("app/src/main/java/ir/nemooneshop/club/MainActivity.kt")
+          source = path.read_text()
+          old = "singleLine = true"
+          new = "setSingleLine(true)"
+          count = source.count(old)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one singleLine assignment, found {count}")
+          path.write_text(source.replace(old, new, 1))
+          PY
+          grep -n -C 2 "setSingleLine(true)" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+
       - name: Inspect failing Kotlin source
         run: |
           echo "---- MainActivity.kt lines 125-145 ----"
