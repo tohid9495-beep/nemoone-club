@@ -27,6 +27,97 @@ jobs:
       - name: Extract Android project
         run: unzip -o source.zip -d .
 
+      - name: Update customer list controls
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/ir/nemooneshop/club/MainActivity.kt")
+          s = p.read_text()
+          start = s.index('        val actionRow = LinearLayout(this).apply {')
+          end = s.index('        customerListLayout = LinearLayout(this).apply', start)
+          replacement = '''        customerCountText.visibility = android.view.View.GONE
+          searchInput.visibility = android.view.View.GONE
+
+          val topActions = LinearLayout(this).apply {
+              orientation = LinearLayout.HORIZONTAL
+              gravity = Gravity.CENTER
+          }
+          val clearSelectionButton = Button(this).apply { text = "لغو انتخاب" }
+          val selectAllButton = Button(this).apply { text = "انتخاب همه" }
+          topActions.addView(clearSelectionButton, LinearLayout.LayoutParams(0, 64, 1f).apply { marginEnd = 8 })
+          topActions.addView(selectAllButton, LinearLayout.LayoutParams(0, 64, 1f))
+          layout.addView(topActions)
+
+          val bottomActions = LinearLayout(this).apply {
+              orientation = LinearLayout.HORIZONTAL
+              gravity = Gravity.CENTER
+          }
+          val deleteSelectedButton = Button(this).apply {
+              text = "حذف"
+              setTextColor(0xFF333333.toInt())
+              setBackgroundColor(0xFFB0B0B0.toInt())
+          }
+          val copySelectedButton = Button(this).apply {
+              text = "کپی"
+              setTextColor(0xFF333333.toInt())
+              setBackgroundColor(0xFFB0B0B0.toInt())
+          }
+          bottomActions.addView(deleteSelectedButton, LinearLayout.LayoutParams(0, 64, 1f).apply { marginEnd = 8 })
+          bottomActions.addView(copySelectedButton, LinearLayout.LayoutParams(0, 64, 1f))
+          layout.addView(bottomActions)
+
+          val listToggleButton = Button(this).apply {
+              text = "لیست مشتریان"
+              textSize = 20f
+              setTextColor(0xFFFFFFFF.toInt())
+              setBackgroundColor(0xFFD90000.toInt())
+          }
+          layout.addView(listToggleButton, LinearLayout.LayoutParams(-1, 72).apply {
+              topMargin = 12
+          })
+
+          selectAllButton.setOnClickListener {
+              selectedPhones.addAll(allCustomers.map { it.phone })
+              renderCustomers()
+          }
+          clearSelectionButton.setOnClickListener {
+              selectedPhones.clear()
+              renderCustomers()
+          }
+          deleteSelectedButton.setOnClickListener { confirmDeleteSelected() }
+          copySelectedButton.setOnClickListener {
+              val chosen = allCustomers.filter { selectedPhones.contains(it.phone) }
+              if (chosen.isEmpty()) {
+                  Toast.makeText(this, "ابتدا مشتریان موردنظر را انتخاب کنید.", Toast.LENGTH_SHORT).show()
+              } else {
+                  val copiedText = chosen.joinToString("\\n") { customer ->
+                      if (customer.name.isBlank()) customer.phone else "${customer.name} - ${customer.phone}"
+                  }
+                  val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                  clipboard.setPrimaryClip(android.content.ClipData.newPlainText("مشتریان نمونه", copiedText))
+                  Toast.makeText(this, "${chosen.size} مشتری کپی شد.", Toast.LENGTH_LONG).show()
+              }
+          }
+
+          '''
+          s = s[:start] + replacement + s[end:]
+          list_marker = '        layout.addView(customerListLayout, LinearLayout.LayoutParams(-1, -2))'
+          if s.count(list_marker) != 1:
+              raise SystemExit("Customer list insertion point mismatch")
+          s = s.replace(list_marker, list_marker + '''
+          customerListLayout.visibility = android.view.View.GONE
+          listToggleButton.setOnClickListener {
+              val opening = customerListLayout.visibility != android.view.View.VISIBLE
+              customerListLayout.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              customerCountText.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              listToggleButton.text = if (opening) "بستن لیست مشتریان" else "لیست مشتریان"
+          }''', 1)
+          p.write_text(s)
+          PY
+          grep -n -E "انتخاب همه|لغو انتخاب|کپی|لیست مشتریان|ClipboardManager" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+
       - name: Upload source for inspection
         uses: actions/upload-artifact@v4
         with:
