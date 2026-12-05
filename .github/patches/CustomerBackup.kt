@@ -20,12 +20,14 @@ object CustomerBackup {
             ?: return@withContext
         val root = JSONObject(raw)
         val customers = root.optJSONArray("customers") ?: JSONArray()
+        var highestNumber = 0
         for (i in 0 until customers.length()) {
             val item = customers.optJSONObject(i) ?: continue
             val phone = item.optString("phone")
             if (!phone.matches(Regex("^09\\d{9}$"))) continue
             val number = item.optInt("customerNumber", 0)
             if (number <= 0) continue
+            highestNumber = maxOf(highestNumber, number)
             dao.upsert(
                 Customer(
                     phone = phone,
@@ -36,9 +38,10 @@ object CustomerBackup {
                 )
             )
         }
+        dao.ensureNextCustomerNumberAtLeast(root.optInt("nextCustomerNumber", highestNumber + 1))
     }
 
-    suspend fun save(context: Context, customers: List<Customer>) = withContext(Dispatchers.IO) {
+    suspend fun save(context: Context, dao: CustomerDao, customers: List<Customer>) = withContext(Dispatchers.IO) {
         val array = JSONArray()
         customers.forEach { customer ->
             array.put(JSONObject().apply {
@@ -49,7 +52,11 @@ object CustomerBackup {
                 put("customerNumber", customer.customerNumber)
             })
         }
-        val root = JSONObject().put("format", "NemooneClubBackup").put("version", 1).put("customers", array)
+        val root = JSONObject()
+            .put("format", "NemooneClubBackup")
+            .put("version", 2)
+            .put("nextCustomerNumber", dao.peekNextCustomerNumber())
+            .put("customers", array)
         val resolver = context.contentResolver
         val existing = findBackup(context)
         val uri = if (existing != null) {
