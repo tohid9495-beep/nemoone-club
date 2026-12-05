@@ -101,11 +101,69 @@ if s.count(anchor) != 1:
     raise SystemExit("Could not locate delete method insertion point")
 s = s.replace(anchor, edit_method + anchor, 1)
 
-old_label = 'text = "' + '$' + '{index + 1}. ' + '$' + '{customer.name.ifBlank { "بدون نام" }}\\n' + '$' + '{customer.phone}"'
-new_label = 'text = "' + '$' + '{customer.customerNumber}. ' + '$' + '{customer.name.ifBlank { "بدون نام" }}\\n' + '$' + '{customer.phone}"'
-if s.count(old_label) != 1:
-    raise SystemExit("Could not locate numbered customer label")
-s = s.replace(old_label, new_label, 1)
+old_prefix = 'text = "' + '
+
+s = s.replace("to > visible.size", "from > (visible.maxOfOrNull { it.customerNumber } ?: 0)", 1)
+s = s.replace(
+    "selectedPhones.addAll(visible.subList(from - 1, to).map { it.phone })",
+    "selectedPhones.addAll(visible.filter { it.customerNumber in from..to }.map { it.phone })",
+    1
+)
+
+old_import = """                if (dao.find(customer.phone) == null) {
+                    dao.insert(customer)
+                    added++
+                } else skipped++"""
+new_import = """                if (dao.find(customer.phone) == null) {
+                    dao.insert(customer.copy(customerNumber = dao.nextCustomerNumber()))
+                    added++
+                } else skipped++"""
+if s.count(old_import) != 1:
+    raise SystemExit("Could not locate clipboard import insert")
+s = s.replace(old_import, new_import, 1)
+
+old_insert = 'if (existing == null) dao.insert(Customer(phone = phone, name = name))'
+new_insert = 'if (existing == null) dao.insert(Customer(phone = phone, name = name, customerNumber = dao.nextCustomerNumber()))'
+if s.count(old_insert) != 1:
+    raise SystemExit("Could not locate new-customer insert")
+s = s.replace(old_insert, new_insert, 1)
+
+p.write_text(s)
+print("Patched MainActivity and copied database, entity, DAO, and backup sources.")
+ + '{index + 1}. '
+new_prefix = 'text = "' + '
+
+s = s.replace("to > visible.size", "from > (visible.maxOfOrNull { it.customerNumber } ?: 0)", 1)
+s = s.replace(
+    "selectedPhones.addAll(visible.subList(from - 1, to).map { it.phone })",
+    "selectedPhones.addAll(visible.filter { it.customerNumber in from..to }.map { it.phone })",
+    1
+)
+
+old_import = """                if (dao.find(customer.phone) == null) {
+                    dao.insert(customer)
+                    added++
+                } else skipped++"""
+new_import = """                if (dao.find(customer.phone) == null) {
+                    dao.insert(customer.copy(customerNumber = dao.nextCustomerNumber()))
+                    added++
+                } else skipped++"""
+if s.count(old_import) != 1:
+    raise SystemExit("Could not locate clipboard import insert")
+s = s.replace(old_import, new_import, 1)
+
+old_insert = 'if (existing == null) dao.insert(Customer(phone = phone, name = name))'
+new_insert = 'if (existing == null) dao.insert(Customer(phone = phone, name = name, customerNumber = dao.nextCustomerNumber()))'
+if s.count(old_insert) != 1:
+    raise SystemExit("Could not locate new-customer insert")
+s = s.replace(old_insert, new_insert, 1)
+
+p.write_text(s)
+print("Patched MainActivity and copied database, entity, DAO, and backup sources.")
+ + '{customer.customerNumber}. '
+if s.count(old_prefix) != 1:
+    raise SystemExit("Could not locate numbered customer label prefix")
+s = s.replace(old_prefix, new_prefix, 1)
 
 s = s.replace("to > visible.size", "from > (visible.maxOfOrNull { it.customerNumber } ?: 0)", 1)
 s = s.replace(
