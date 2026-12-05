@@ -2,7 +2,7 @@ from pathlib import Path
 
 root = Path("app/src/main/java/ir/nemooneshop/club")
 patch = Path(".github/patches")
-for name in ("Customer.kt", "CustomerDao.kt", "ClubDatabase.kt", "CustomerBackup.kt"):
+for name in ("Customer.kt", "CustomerSequence.kt", "CustomerDao.kt", "ClubDatabase.kt", "CustomerBackup.kt"):
     (root / name).write_text((patch / name).read_text())
 
 p = root / "MainActivity.kt"
@@ -25,7 +25,7 @@ new = """        lifecycleScope.launch {
                 selectedPhones.retainAll(customers.map { it.phone }.toSet())
                 renderCustomers()
                 try {
-                    CustomerBackup.save(this@MainActivity, customers)
+                    CustomerBackup.save(this@MainActivity, dao, customers)
                 } catch (_: Exception) {
                     // Ignore external-storage failures; Room remains the primary database.
                 }
