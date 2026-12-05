@@ -147,6 +147,12 @@ jobs:
               }
           }
           deleteSelectedButton.setOnClickListener { confirmDeleteSelected() }
+          val sendSelectedButton = Button(this).apply {
+              text = "ارسال پیامک"
+              styleActionButton(this, 0xFFD90000.toInt(), 0xFFFFFFFF.toInt())
+          }
+          bottomActions.addView(sendSelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f))
+          sendSelectedButton.setOnClickListener { sendToSelectedCustomers() }
 
           '''
           s = s[:start] + replacement + s[end:]
@@ -190,7 +196,7 @@ jobs:
                       }
                       override fun afterTextChanged(s: Editable?) {}
                   })'''
-          s = s[:phone_end] + phone_watcher + s[phone_end:]
+          s = s[:phone_end] + phone_watcher + "\n" + s[phone_end:]
 
           # Add inclusive from/to selection for the currently visible list.
           range_controls = '''
@@ -252,6 +258,58 @@ jobs:
           if old_label not in s:
               raise SystemExit("Customer row label anchor mismatch")
           s = s.replace(old_label, new_label, 1)
+
+          method = '''
+              private fun sendToSelectedCustomers() {
+                  val chosen = allCustomers.filter { selectedPhones.contains(it.phone) }
+                  if (chosen.isEmpty()) {
+                      Toast.makeText(this, "ابتدا مشتریان موردنظر را انتخاب کنید.", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  if (!hasSmsPermission()) {
+                      Toast.makeText(this, "مجوز ارسال پیامک و دسترسی به سیم‌کارت لازم است.", Toast.LENGTH_LONG).show()
+                      ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.READ_PHONE_STATE), 100)
+                      return
+                  }
+                  val subscription = subscriptions.getOrNull(simSpinner.selectedItemPosition)
+                  if (subscription == null) {
+                      Toast.makeText(this, "سیم‌کارت فعالی برای ارسال پیدا نشد.", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  val template = messageInput.text.toString().trim()
+                  if (template.isBlank()) {
+                      Toast.makeText(this, "متن پیام خالی است.", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  lifecycleScope.launch {
+                      var sent = 0
+                      var failed = 0
+                      chosen.forEach { customer ->
+                          try {
+                              val message = template.replace("{نام}", customer.name.ifBlank { "مشتری" })
+                              @Suppress("DEPRECATION")
+                              val manager = SmsManager.getSmsManagerForSubscriptionId(subscription.subscriptionId)
+                              val parts = manager.divideMessage(message)
+                              if (parts.size > 1) manager.sendMultipartTextMessage(customer.phone, null, parts, null, null)
+                              else manager.sendTextMessage(customer.phone, null, message, null, null)
+                              dao.updateLastSms(customer.phone, System.currentTimeMillis())
+                              sent++
+                          } catch (_: Exception) {
+                              failed++
+                          }
+                      }
+                      runOnUiThread {
+                          statusText.text = "درخواست ارسال برای $sent مشتری ثبت شد؛ ناموفق: $failed"
+                          Toast.makeText(this@MainActivity, "ارسال: $sent  |  ناموفق: $failed", Toast.LENGTH_LONG).show()
+                      }
+                  }
+              }
+
+          '''
+          method_anchor = '    private fun hasSmsPermission(): Boolean ='
+          if s.count(method_anchor) != 1:
+              raise SystemExit("Group SMS method insertion point mismatch")
+          s = s.replace(method_anchor, method + method_anchor, 1)
 
           p.write_text(s)
           PY
