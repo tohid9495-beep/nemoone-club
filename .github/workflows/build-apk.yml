@@ -170,6 +170,113 @@ jobs:
               searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
               listToggleButton.text = if (opening) "بستن لیست مشتریان" else "لیست مشتریان"
           }''', 1)
+          # Add duplicate lookup and numbered/range customer selection.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/ir/nemooneshop/club/MainActivity.kt")
+          s = p.read_text()
+
+          # Duplicate lookup as soon as a complete mobile number is entered.
+          marker = '''        phoneInput = field("مثلاً 0914xxxxxxx").apply {
+                      inputType = android.text.InputType.TYPE_CLASS_PHONE
+                  }'''
+          replacement = marker + '''
+                  var lastCheckedPhone = ""
+                  phoneInput.addTextChangedListener(object : TextWatcher {
+                      override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                      override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                          val phone = s?.toString()?.filter { it.isDigit() } ?: ""
+                          if (!phone.matches(Regex("^09\\d{9}$"))) {
+                              lastCheckedPhone = ""
+                              return
+                          }
+                          if (phone == lastCheckedPhone) return
+                          lastCheckedPhone = phone
+                          lifecycleScope.launch {
+                              val existing = dao.find(phone)
+                              if (existing != null && phoneInput.text.toString().filter { it.isDigit() } == phone) {
+                                  nameInput.setText(existing.name)
+                                  statusText.text = "این مشتری قبلاً ثبت شده است"
+                                  Toast.makeText(this@MainActivity, "این مشتری قبلاً ثبت شده است", Toast.LENGTH_SHORT).show()
+                              }
+                          }
+                      }
+                      override fun afterTextChanged(s: Editable?) {}
+                  })'''
+          if s.count(marker) != 1:
+              raise SystemExit("Phone input insertion point mismatch")
+          s = s.replace(marker, replacement, 1)
+
+          # Numbered rows and range selector fields.
+          marker = '''        searchInput.addTextChangedListener(object : TextWatcher {
+                      override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                      override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderCustomers() }
+                      override fun afterTextChanged(s: Editable?) {}
+                  })'''
+          replacement = marker + '''
+                  val rangeRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  val rangeStartInput = EditText(this).apply {
+                      hint = "از شماره"
+                      inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                      setSingleLine(true)
+                  }
+                  val rangeEndInput = EditText(this).apply {
+                      hint = "تا شماره"
+                      inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                      setSingleLine(true)
+                  }
+                  val selectRangeButton = Button(this).apply {
+                      text = "انتخاب بازه"
+                      isAllCaps = false
+                  }
+                  rangeRow.addView(rangeStartInput, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
+                  rangeRow.addView(rangeEndInput, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
+                  rangeRow.addView(selectRangeButton, LinearLayout.LayoutParams(0, dp(52), 1.2f))
+                  layout.addView(rangeRow, LinearLayout.LayoutParams(-1, dp(58)))
+                  selectRangeButton.setOnClickListener {
+                      val from = rangeStartInput.text.toString().toIntOrNull()
+                      val to = rangeEndInput.text.toString().toIntOrNull()
+                      val visible = filteredCustomers()
+                      if (from == null || to == null || from < 1 || to < from || to > visible.size) {
+                          Toast.makeText(this, "بازه معتبر وارد کنید. تعداد مشتریان قابل مشاهده: ${visible.size}", Toast.LENGTH_LONG).show()
+                      } else {
+                          selectedPhones.clear()
+                          selectedPhones.addAll(visible.subList(from - 1, to).map { it.phone })
+                          renderCustomers()
+                          statusText.text = "مشتریان شماره ${from} تا ${to} انتخاب شدند."
+                      }
+                  }'''
+          if s.count(marker) != 1:
+              raise SystemExit("Search input insertion point mismatch")
+          s = s.replace(marker, replacement, 1)
+
+          # Keep range controls inside the expandable customer-list section.
+          s = s.replace('''          customerCountText.visibility = android.view.View.GONE
+          searchInput.visibility = android.view.View.GONE''','''          customerCountText.visibility = android.view.View.GONE
+          searchInput.visibility = android.view.View.GONE
+          rangeRow.visibility = android.view.View.GONE''',1)
+          s = s.replace('''              searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              listToggleButton.text''','''              searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              rangeRow.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              listToggleButton.text''',1)
+
+          # Show stable sequential positions in the currently displayed list.
+          old = '''        visible.forEach { customer ->
+                      val row = LinearLayout(this).apply {'''
+          new = '''        visible.forEachIndexed { index, customer ->
+                      val row = LinearLayout(this).apply {'''
+          if s.count(old) != 1:
+              raise SystemExit("Customer row loop mismatch")
+          s = s.replace(old, new, 1)
+          s = s.replace('''text = "${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"''','''text = "${index + 1}. ${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"''',1)
+
+          p.write_text(s)
+          PY
+          grep -n -E "این مشتری قبلاً ثبت شده|انتخاب بازه|forEachIndexed|rangeRow" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+
           p.write_text(s)
           PY
           grep -n -E "انتخاب همه|لغو انتخاب|کپی|لیست مشتریان|ClipboardManager" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
@@ -238,8 +345,8 @@ jobs:
           """
               source = source[:match.start()] + insertion + source[match.end():]
 
-          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 4", source, count=1)
-          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.2.1"', source, count=1)
+          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 5", source, count=1)
+          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.2.2"', source, count=1)
 
           if a != 1 or b != 1:
               raise SystemExit("Version fields not found")
