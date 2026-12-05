@@ -313,6 +313,7 @@ jobs:
               }
 
           '''
+          method_anchor = '    private fun hasSmsPermission(): Boolean ='
           import_method = '''
               private fun importCustomersFromClipboard() {
                   val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
