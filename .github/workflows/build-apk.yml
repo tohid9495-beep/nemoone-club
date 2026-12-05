@@ -355,10 +355,10 @@ jobs:
               raise SystemExit("Clipboard import method insertion point mismatch")
           s = s.replace(method_anchor, import_method + method_anchor, 1)
 
-          method_anchor = '    private fun hasSmsPermission(): Boolean ='
-          if s.count(method_anchor) != 1:
+          group_sms_anchor = '    private fun hasSmsPermission(): Boolean ='
+          if s.count(group_sms_anchor) != 1:
               raise SystemExit("Group SMS method insertion point mismatch")
-          s = s.replace(method_anchor, method + method_anchor, 1)
+          s = s.replace(group_sms_anchor, method + group_sms_anchor, 1)
 
           p.write_text(s)
           PY
