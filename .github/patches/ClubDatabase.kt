@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Customer::class], version = 2, exportSchema = false)
+@Database(entities = [Customer::class, CustomerSequence::class], version = 3, exportSchema = false)
 abstract class ClubDatabase : RoomDatabase() {
     abstract fun customerDao(): CustomerDao
 
@@ -26,6 +26,13 @@ abstract class ClubDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS customer_sequence (id INTEGER NOT NULL PRIMARY KEY, nextNumber INTEGER NOT NULL)")
+                database.execSQL("INSERT INTO customer_sequence (id, nextNumber) SELECT 1, COALESCE(MAX(customerNumber), 0) + 1 FROM customers")
+            }
+        }
+
         @Volatile private var INSTANCE: ClubDatabase? = null
 
         fun get(context: Context): ClubDatabase =
@@ -34,7 +41,7 @@ abstract class ClubDatabase : RoomDatabase() {
                     context.applicationContext,
                     ClubDatabase::class.java,
                     "nemoone_club.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
     }
 }
