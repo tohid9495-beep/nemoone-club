@@ -27,6 +27,29 @@ jobs:
       - name: Extract Android project
         run: unzip -o source.zip -d .
 
+      - name: Apply Nemoone Club launcher icon
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p app/src/main/res/mipmap-mdpi app/src/main/res/mipmap-hdpi app/src/main/res/mipmap-xhdpi app/src/main/res/mipmap-xxhdpi app/src/main/res/mipmap-xxxhdpi
+          for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $spec
+            rsvg-convert -w "$2" -h "$2" app/src/main/icon/nemoone-club.svg > "app/src/main/res/mipmap-$1/ic_launcher.png"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          if 'android:icon="@mipmap/ic_launcher"' not in s:
+              s = s.replace('<application\n', '<application\n        android:icon="@mipmap/ic_launcher"\n', 1)
+          p.write_text(s)
+          if 'android:icon="@mipmap/ic_launcher"' not in s:
+              raise SystemExit("Launcher icon was not added to AndroidManifest.xml")
+          PY
+          grep -n 'android:icon' app/src/main/AndroidManifest.xml
+          find app/src/main/res/mipmap-* -name ic_launcher.png -exec file {} \;
+
       - name: Update customer list controls
         shell: bash
         run: |
