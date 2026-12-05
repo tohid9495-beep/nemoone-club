@@ -130,9 +130,6 @@ s = s.replace(old_insert, new_insert, 1)
 
 p.write_text(s)
 print("Patched MainActivity and copied database, entity, DAO, and backup sources.")
- + '{index + 1}. '
-new_prefix = 'text = "' + '
-
 s = s.replace("to > visible.size", "from > (visible.maxOfOrNull { it.customerNumber } ?: 0)", 1)
 s = s.replace(
     "selectedPhones.addAll(visible.subList(from - 1, to).map { it.phone })",
