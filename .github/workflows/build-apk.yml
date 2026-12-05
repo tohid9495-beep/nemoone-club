@@ -232,7 +232,7 @@ jobs:
           range_anchor = '        customerCountText.visibility = android.view.View.GONE'
           if s.count(range_anchor) != 1:
               raise SystemExit("Range controls insertion point mismatch")
-          s = s.replace(range_anchor, range_controls + "\\n\\n" + range_anchor, 1)
+          s = s.replace(range_anchor, range_controls + "\n\n" + range_anchor, 1)
 
           # Hide range controls until the list is opened.
           hide_marker = '''        customerCountText.visibility = android.view.View.GONE
@@ -243,17 +243,14 @@ jobs:
           rangeRow.visibility = android.view.View.GONE''', 1)
 
           # Display sequential numbers independently of phone numbers.
-          old_loop = '''        visible.forEach { customer ->
-              val row = LinearLayout(this).apply {'''
-          new_loop = '''        visible.forEachIndexed { index, customer ->
-              val row = LinearLayout(this).apply {'''
-          if s.count(old_loop) != 1:
-              raise SystemExit("Customer row loop mismatch")
-          s = s.replace(old_loop, new_loop, 1)
+          import re
+          s, loop_count = re.subn(r'(?m)^(\\s*)visible\\.forEach\\s*\\{\\s*customer\\s*->', r'\\1visible.forEachIndexed { index, customer ->', s, count=1)
+          if loop_count != 1:
+              raise SystemExit("Customer row loop anchor mismatch")
           old_label = 'text = "${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"'
           new_label = 'text = "${index + 1}. ${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"'
-          if s.count(old_label) != 1:
-              raise SystemExit("Customer row label mismatch")
+          if old_label not in s:
+              raise SystemExit("Customer row label anchor mismatch")
           s = s.replace(old_label, new_label, 1)
 
           p.write_text(s)
