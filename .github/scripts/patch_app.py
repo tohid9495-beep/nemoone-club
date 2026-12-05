@@ -101,7 +101,7 @@ if s.count(anchor) != 1:
     raise SystemExit("Could not locate delete method insertion point")
 s = s.replace(anchor, edit_method + anchor, 1)
 
-old_prefix = 'text = "' + '
+s = s.replace("index + 1", "customer.customerNumber", 1)
 
 s = s.replace("to > visible.size", "from > (visible.maxOfOrNull { it.customerNumber } ?: 0)", 1)
 s = s.replace(
