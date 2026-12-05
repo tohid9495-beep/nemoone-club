@@ -59,12 +59,14 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/java/ir/nemooneshop/club/MainActivity.kt")
           s = p.read_text()
+
+          # Existing customer-list controls and responsive buttons.
           s = s.replace('        val scroll = ScrollView(this)', '        fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)' + chr(10) + chr(10) + '        val scroll = ScrollView(this)', 1)
           start = s.index('        val actionRow = LinearLayout(this).apply {')
           end = s.index('        customerListLayout = LinearLayout(this).apply', start)
           replacement = '''        customerCountText.visibility = android.view.View.GONE
           searchInput.visibility = android.view.View.GONE
-  
+
           fun styleActionButton(button: Button, background: Int, foreground: Int) {
               button.isAllCaps = false
               button.textSize = 15f
@@ -74,7 +76,7 @@ jobs:
               button.minimumHeight = dp(48)
               button.setPadding(dp(8), dp(6), dp(8), dp(6))
           }
-  
+
           val topActions = LinearLayout(this).apply {
               orientation = LinearLayout.HORIZONTAL
               gravity = Gravity.CENTER
@@ -87,14 +89,10 @@ jobs:
               text = "لغو انتخاب"
               styleActionButton(this, 0xFFE7E7E7.toInt(), 0xFF333333.toInt())
           }
-          topActions.addView(selectAllButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
-              marginEnd = dp(8)
-          })
+          topActions.addView(selectAllButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(8) })
           topActions.addView(clearSelectionButton, LinearLayout.LayoutParams(0, dp(50), 1f))
-          layout.addView(topActions, LinearLayout.LayoutParams(-1, dp(54)).apply {
-              topMargin = dp(8)
-          })
-  
+          layout.addView(topActions, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+
           val bottomActions = LinearLayout(this).apply {
               orientation = LinearLayout.HORIZONTAL
               gravity = Gravity.CENTER
@@ -107,14 +105,10 @@ jobs:
               text = "حذف"
               styleActionButton(this, 0xFFB3261E.toInt(), 0xFFFFFFFF.toInt())
           }
-          bottomActions.addView(copySelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
-              marginEnd = dp(8)
-          })
+          bottomActions.addView(copySelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(8) })
           bottomActions.addView(deleteSelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f))
-          layout.addView(bottomActions, LinearLayout.LayoutParams(-1, dp(54)).apply {
-              topMargin = dp(6)
-          })
-  
+          layout.addView(bottomActions, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(6) })
+
           val listToggleButton = Button(this).apply {
               text = "لیست مشتریان"
               textSize = 17f
@@ -125,10 +119,8 @@ jobs:
               minimumHeight = dp(52)
               setPadding(dp(12), dp(8), dp(12), dp(8))
           }
-          layout.addView(listToggleButton, LinearLayout.LayoutParams(-1, dp(54)).apply {
-              topMargin = dp(8)
-          })
-  
+          layout.addView(listToggleButton, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+
           selectAllButton.setOnClickListener {
               selectedPhones.clear()
               selectedPhones.addAll(allCustomers.map { it.phone })
@@ -155,7 +147,7 @@ jobs:
               }
           }
           deleteSelectedButton.setOnClickListener { confirmDeleteSelected() }
-  
+
           '''
           s = s[:start] + replacement + s[end:]
           list_marker = '        layout.addView(customerListLayout, LinearLayout.LayoutParams(-1, -2))'
@@ -168,19 +160,15 @@ jobs:
               customerListLayout.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
               customerCountText.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
               searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
+              rangeRow.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
               listToggleButton.text = if (opening) "بستن لیست مشتریان" else "لیست مشتریان"
           }''', 1)
-          # Add duplicate lookup and numbered/range customer selection.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/ir/nemooneshop/club/MainActivity.kt")
-          s = p.read_text()
 
-          # Duplicate lookup as soon as a complete mobile number is entered.
-          marker = '''        phoneInput = field("مثلاً 0914xxxxxxx").apply {
+          # Look up a complete phone number and warn/show its saved name.
+          phone_marker = '''        phoneInput = field("مثلاً 0914xxxxxxx").apply {
               inputType = android.text.InputType.TYPE_CLASS_PHONE
           }'''
-          replacement = marker + '''
+          phone_replacement = phone_marker + '''
                   var lastCheckedPhone = ""
                   phoneInput.addTextChangedListener(object : TextWatcher {
                       override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -203,17 +191,17 @@ jobs:
                       }
                       override fun afterTextChanged(s: Editable?) {}
                   })'''
-          if s.count(marker) != 1:
+          if s.count(phone_marker) != 1:
               raise SystemExit("Phone input insertion point mismatch")
-          s = s.replace(marker, replacement, 1)
+          s = s.replace(phone_marker, phone_replacement, 1)
 
-          # Numbered rows and range selector fields.
-          marker = '''        searchInput.addTextChangedListener(object : TextWatcher {
+          # Add inclusive from/to selection for the currently visible list.
+          search_marker = '''        searchInput.addTextChangedListener(object : TextWatcher {
               override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
               override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderCustomers() }
               override fun afterTextChanged(s: Editable?) {}
           })'''
-          replacement = marker + '''
+          range_replacement = search_marker + '''
                   val rangeRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
@@ -249,37 +237,35 @@ jobs:
                           statusText.text = "مشتریان شماره ${from} تا ${to} انتخاب شدند."
                       }
                   }'''
-          if s.count(marker) != 1:
+          if s.count(search_marker) != 1:
               raise SystemExit("Search input insertion point mismatch")
-          s = s.replace(marker, replacement, 1)
+          s = s.replace(search_marker, range_replacement, 1)
 
-          # Keep range controls inside the expandable customer-list section.
-          s = s.replace('''          customerCountText.visibility = android.view.View.GONE
-          searchInput.visibility = android.view.View.GONE''','''          customerCountText.visibility = android.view.View.GONE
-          searchInput.visibility = android.view.View.GONE
-          rangeRow.visibility = android.view.View.GONE''',1)
-          s = s.replace('''              searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
-              listToggleButton.text''','''              searchInput.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
-              rangeRow.visibility = if (opening) android.view.View.VISIBLE else android.view.View.GONE
-              listToggleButton.text''',1)
+          # Hide range controls until the list is opened.
+          hide_marker = '''        customerCountText.visibility = android.view.View.GONE
+          searchInput.visibility = android.view.View.GONE'''
+          if s.count(hide_marker) != 1:
+              raise SystemExit("List visibility insertion point mismatch")
+          s = s.replace(hide_marker, hide_marker + '''
+          rangeRow.visibility = android.view.View.GONE''', 1)
 
-          # Show stable sequential positions in the currently displayed list.
-          old = '''        visible.forEach { customer ->
-                      val row = LinearLayout(this).apply {'''
-          new = '''        visible.forEachIndexed { index, customer ->
-                      val row = LinearLayout(this).apply {'''
-          if s.count(old) != 1:
+          # Display sequential numbers independently of phone numbers.
+          old_loop = '''        visible.forEach { customer ->
+              val row = LinearLayout(this).apply {'''
+          new_loop = '''        visible.forEachIndexed { index, customer ->
+              val row = LinearLayout(this).apply {'''
+          if s.count(old_loop) != 1:
               raise SystemExit("Customer row loop mismatch")
-          s = s.replace(old, new, 1)
-          s = s.replace('''text = "${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"''','''text = "${index + 1}. ${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"''',1)
+          s = s.replace(old_loop, new_loop, 1)
+          old_label = 'text = "${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"'
+          new_label = 'text = "${index + 1}. ${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"'
+          if s.count(old_label) != 1:
+              raise SystemExit("Customer row label mismatch")
+          s = s.replace(old_label, new_label, 1)
 
           p.write_text(s)
           PY
           grep -n -E "این مشتری قبلاً ثبت شده|انتخاب بازه|forEachIndexed|rangeRow" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
-
-          p.write_text(s)
-          PY
-          grep -n -E "انتخاب همه|لغو انتخاب|کپی|لیست مشتریان|ClipboardManager" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
 
       - name: Upload source for inspection
         uses: actions/upload-artifact@v4
