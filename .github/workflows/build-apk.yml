@@ -165,10 +165,9 @@ jobs:
           }''', 1)
 
           # Look up a complete phone number and warn/show its saved name.
-          phone_marker = '''        phoneInput = field("مثلاً 0914xxxxxxx").apply {
-              inputType = android.text.InputType.TYPE_CLASS_PHONE
-          }'''
-          phone_replacement = phone_marker + '''
+          phone_start = s.index('        phoneInput = field(')
+          phone_end = s.index('\\n        label("انتخاب سیم‌کارت")', phone_start)
+          phone_watcher = '''
                   var lastCheckedPhone = ""
                   phoneInput.addTextChangedListener(object : TextWatcher {
                       override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -191,17 +190,12 @@ jobs:
                       }
                       override fun afterTextChanged(s: Editable?) {}
                   })'''
-          if s.count(phone_marker) != 1:
-              raise SystemExit("Phone input insertion point mismatch")
-          s = s.replace(phone_marker, phone_replacement, 1)
+          s = s[:phone_end] + phone_watcher + s[phone_end:]
 
           # Add inclusive from/to selection for the currently visible list.
-          search_marker = '''        searchInput.addTextChangedListener(object : TextWatcher {
-              override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-              override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderCustomers() }
-              override fun afterTextChanged(s: Editable?) {}
-          })'''
-          range_replacement = search_marker + '''
+          search_start = s.index('        searchInput.addTextChangedListener(')
+          search_end = s.index('\\n\\n        customerCountText.visibility', search_start)
+          range_controls = '''
                   val rangeRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
@@ -237,9 +231,7 @@ jobs:
                           statusText.text = "مشتریان شماره ${from} تا ${to} انتخاب شدند."
                       }
                   }'''
-          if s.count(search_marker) != 1:
-              raise SystemExit("Search input insertion point mismatch")
-          s = s.replace(search_marker, range_replacement, 1)
+          s = s[:search_end] + range_controls + s[search_end:]
 
           # Hide range controls until the list is opened.
           hide_marker = '''        customerCountText.visibility = android.view.View.GONE
