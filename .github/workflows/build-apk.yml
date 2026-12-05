@@ -45,6 +45,7 @@ jobs:
           s = p.read_text()
           if 'android:icon="@mipmap/ic_launcher"' not in s:
               s = s.replace('<application\n', '<application\n        android:icon="@mipmap/ic_launcher"\n', 1)
+          s = s.replace('android:label="نمونه کلاب"', 'android:label="نمونه کلاب ۲"')
           p.write_text(s)
           if 'android:icon="@mipmap/ic_launcher"' not in s:
               raise SystemExit("Launcher icon was not added to AndroidManifest.xml")
@@ -153,6 +154,12 @@ jobs:
           }
           bottomActions.addView(sendSelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f))
           sendSelectedButton.setOnClickListener { sendToSelectedCustomers() }
+          val importButton = Button(this).apply {
+              text = "ورود"
+              styleActionButton(this, 0xFFE7E7E7.toInt(), 0xFF333333.toInt())
+          }
+          bottomActions.addView(importButton, LinearLayout.LayoutParams(0, dp(50), 1f))
+          importButton.setOnClickListener { importCustomersFromClipboard() }
 
           '''
           s = s[:start] + replacement + s[end:]
@@ -306,6 +313,48 @@ jobs:
               }
 
           '''
+          import_method = '''
+              private fun importCustomersFromClipboard() {
+                  val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                  val raw = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+                  if (raw.isBlank()) {
+                      Toast.makeText(this, "ابتدا فهرست مشتریان برنامه قبلی را کپی کنید.", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  val imported = raw.lineSequence().mapNotNull { line ->
+                      val value = line.trim()
+                      val phone = value.filter { it.isDigit() }.takeLast(11)
+                      if (!phone.matches(Regex("^09\\\\d{9}$"))) null
+                      else {
+                          val name = value.substringBeforeLast(phone).trim().removeSuffix("-").trim()
+                          Customer(phone = phone, name = name)
+                      }
+                  }.distinctBy { it.phone }.toList()
+                  if (imported.isEmpty()) {
+                      Toast.makeText(this, "شماره معتبر برای ورود پیدا نشد.", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  lifecycleScope.launch {
+                      var added = 0
+                      var skipped = 0
+                      imported.forEach { customer ->
+                          if (dao.find(customer.phone) == null) {
+                              dao.insert(customer)
+                              added++
+                          } else skipped++
+                      }
+                      runOnUiThread {
+                          statusText.text = "مشتری جدید: $added | تکراری و ردشده: $skipped"
+                          Toast.makeText(this@MainActivity, "ورود $added مشتری انجام شد.", Toast.LENGTH_LONG).show()
+                      }
+                  }
+              }
+
+          '''
+          if s.count(method_anchor) != 1:
+              raise SystemExit("Clipboard import method insertion point mismatch")
+          s = s.replace(method_anchor, import_method + method_anchor, 1)
+
           method_anchor = '    private fun hasSmsPermission(): Boolean ='
           if s.count(method_anchor) != 1:
               raise SystemExit("Group SMS method insertion point mismatch")
@@ -379,17 +428,24 @@ jobs:
           """
               source = source[:match.start()] + insertion + source[match.end():]
 
-          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 5", source, count=1)
-          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.2.2"', source, count=1)
+          source, appid = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "ir.nemooneshop.club.v2"', source, count=1)
+          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 6", source, count=1)
+          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.2.3"', source, count=1)
 
-          if a != 1 or b != 1:
-              raise SystemExit("Version fields not found")
+          if appid != 1 or a != 1 or b != 1:
+              raise SystemExit(f"App/version fields not found: applicationId={appid}, versionCode={a}, versionName={b}")
 
           path.write_text(source)
           PY
 
           grep -A4 "compileOptions" app/build.gradle.kts
           grep -E "versionCode|versionName" app/build.gradle.kts
+
+      - name: Restore stable signing key for future updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: nemoone-club-stable-debug-keystore-v1
 
       - name: Setup Java
         uses: actions/setup-java@v4
