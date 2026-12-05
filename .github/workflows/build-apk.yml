@@ -244,7 +244,7 @@ jobs:
 
           # Display sequential numbers independently of phone numbers.
           import re
-          s, loop_count = re.subn(r'(?m)^(\\s*)visible\\.forEach\\s*\\{\\s*customer\\s*->', r'\\1visible.forEachIndexed { index, customer ->', s, count=1)
+          s, loop_count = re.subn(r'(?m)^(\s*)visible\.forEach\s*\{\s*customer\s*->', r'\1visible.forEachIndexed { index, customer ->', s, count=1)
           if loop_count != 1:
               raise SystemExit("Customer row loop anchor mismatch")
           old_label = 'text = "${customer.name.ifBlank { "بدون نام" }}\\n${customer.phone}"'
