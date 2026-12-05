@@ -61,100 +61,100 @@ jobs:
           start = s.index('        val actionRow = LinearLayout(this).apply {')
           end = s.index('        customerListLayout = LinearLayout(this).apply', start)
           replacement = '''        customerCountText.visibility = android.view.View.GONE
-        searchInput.visibility = android.view.View.GONE
-
-        fun styleActionButton(button: Button, background: Int, foreground: Int) {
-            button.isAllCaps = false
-            button.textSize = 15f
-            button.setTextColor(foreground)
-            button.backgroundTintList = android.content.res.ColorStateList.valueOf(background)
-            button.minHeight = dp(48)
-            button.minimumHeight = dp(48)
-            button.setPadding(dp(8), dp(6), dp(8), dp(6))
-        }
-
-        val topActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val selectAllButton = Button(this).apply {
-            text = "انتخاب همه"
-            styleActionButton(this, 0xFFD90000.toInt(), 0xFFFFFFFF.toInt())
-        }
-        val clearSelectionButton = Button(this).apply {
-            text = "لغو انتخاب"
-            styleActionButton(this, 0xFFE7E7E7.toInt(), 0xFF333333.toInt())
-        }
-        topActions.addView(selectAllButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
-            marginEnd = dp(8)
-        })
-        topActions.addView(clearSelectionButton, LinearLayout.LayoutParams(0, dp(50), 1f))
-        layout.addView(topActions, LinearLayout.LayoutParams(-1, dp(54)).apply {
-            topMargin = dp(8)
-        })
-
-        val bottomActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val copySelectedButton = Button(this).apply {
-            text = "کپی"
-            styleActionButton(this, 0xFFE7E7E7.toInt(), 0xFF333333.toInt())
-        }
-        val deleteSelectedButton = Button(this).apply {
-            text = "حذف"
-            styleActionButton(this, 0xFFB3261E.toInt(), 0xFFFFFFFF.toInt())
-        }
-        bottomActions.addView(copySelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
-            marginEnd = dp(8)
-        })
-        bottomActions.addView(deleteSelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f))
-        layout.addView(bottomActions, LinearLayout.LayoutParams(-1, dp(54)).apply {
-            topMargin = dp(6)
-        })
-
-        val listToggleButton = Button(this).apply {
-            text = "لیست مشتریان"
-            textSize = 17f
-            isAllCaps = false
-            setTextColor(0xFFFFFFFF.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFD90000.toInt())
-            minHeight = dp(52)
-            minimumHeight = dp(52)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-        }
-        layout.addView(listToggleButton, LinearLayout.LayoutParams(-1, dp(54)).apply {
-            topMargin = dp(8)
-        })
-
-        selectAllButton.setOnClickListener {
-            selectedPhones.clear()
-            selectedPhones.addAll(allCustomers.map { it.phone })
-            renderCustomers()
-            statusText.text = "${selectedPhones.size} مشتری انتخاب شد."
-        }
-        clearSelectionButton.setOnClickListener {
-            selectedPhones.clear()
-            renderCustomers()
-            statusText.text = "انتخاب همه مشتریان لغو شد."
-        }
-        copySelectedButton.setOnClickListener {
-            val chosen = allCustomers.filter { selectedPhones.contains(it.phone) }
-            if (chosen.isEmpty()) {
-                Toast.makeText(this, "ابتدا مشتریان موردنظر را انتخاب کنید.", Toast.LENGTH_SHORT).show()
-            } else {
-                val copiedText = chosen.joinToString("\\n") { customer ->
-                    if (customer.name.isBlank()) customer.phone else "${customer.name} - ${customer.phone}"
-                }
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("مشتریان نمونه", copiedText))
-                Toast.makeText(this, "${chosen.size} مشتری کپی شد.", Toast.LENGTH_LONG).show()
-                statusText.text = "اطلاعات ${chosen.size} مشتری کپی شد."
-            }
-        }
-        deleteSelectedButton.setOnClickListener { confirmDeleteSelected() }
-
-        '''
+          searchInput.visibility = android.view.View.GONE
+  
+          fun styleActionButton(button: Button, background: Int, foreground: Int) {
+              button.isAllCaps = false
+              button.textSize = 15f
+              button.setTextColor(foreground)
+              button.backgroundTintList = android.content.res.ColorStateList.valueOf(background)
+              button.minHeight = dp(48)
+              button.minimumHeight = dp(48)
+              button.setPadding(dp(8), dp(6), dp(8), dp(6))
+          }
+  
+          val topActions = LinearLayout(this).apply {
+              orientation = LinearLayout.HORIZONTAL
+              gravity = Gravity.CENTER
+          }
+          val selectAllButton = Button(this).apply {
+              text = "انتخاب همه"
+              styleActionButton(this, 0xFFD90000.toInt(), 0xFFFFFFFF.toInt())
+          }
+          val clearSelectionButton = Button(this).apply {
+              text = "لغو انتخاب"
+              styleActionButton(this, 0xFFE7E7E7.toInt(), 0xFF333333.toInt())
+          }
+          topActions.addView(selectAllButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+              marginEnd = dp(8)
+          })
+          topActions.addView(clearSelectionButton, LinearLayout.LayoutParams(0, dp(50), 1f))
+          layout.addView(topActions, LinearLayout.LayoutParams(-1, dp(54)).apply {
+              topMargin = dp(8)
+          })
+  
+          val bottomActions = LinearLayout(this).apply {
+              orientation = LinearLayout.HORIZONTAL
+              gravity = Gravity.CENTER
+          }
+          val copySelectedButton = Button(this).apply {
+              text = "کپی"
+              styleActionButton(this, 0xFFE7E7E7.toInt(), 0xFF333333.toInt())
+          }
+          val deleteSelectedButton = Button(this).apply {
+              text = "حذف"
+              styleActionButton(this, 0xFFB3261E.toInt(), 0xFFFFFFFF.toInt())
+          }
+          bottomActions.addView(copySelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+              marginEnd = dp(8)
+          })
+          bottomActions.addView(deleteSelectedButton, LinearLayout.LayoutParams(0, dp(50), 1f))
+          layout.addView(bottomActions, LinearLayout.LayoutParams(-1, dp(54)).apply {
+              topMargin = dp(6)
+          })
+  
+          val listToggleButton = Button(this).apply {
+              text = "لیست مشتریان"
+              textSize = 17f
+              isAllCaps = false
+              setTextColor(0xFFFFFFFF.toInt())
+              backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFD90000.toInt())
+              minHeight = dp(52)
+              minimumHeight = dp(52)
+              setPadding(dp(12), dp(8), dp(12), dp(8))
+          }
+          layout.addView(listToggleButton, LinearLayout.LayoutParams(-1, dp(54)).apply {
+              topMargin = dp(8)
+          })
+  
+          selectAllButton.setOnClickListener {
+              selectedPhones.clear()
+              selectedPhones.addAll(allCustomers.map { it.phone })
+              renderCustomers()
+              statusText.text = "${selectedPhones.size} مشتری انتخاب شد."
+          }
+          clearSelectionButton.setOnClickListener {
+              selectedPhones.clear()
+              renderCustomers()
+              statusText.text = "انتخاب همه مشتریان لغو شد."
+          }
+          copySelectedButton.setOnClickListener {
+              val chosen = allCustomers.filter { selectedPhones.contains(it.phone) }
+              if (chosen.isEmpty()) {
+                  Toast.makeText(this, "ابتدا مشتریان موردنظر را انتخاب کنید.", Toast.LENGTH_SHORT).show()
+              } else {
+                  val copiedText = chosen.joinToString("\\n") { customer ->
+                      if (customer.name.isBlank()) customer.phone else "${customer.name} - ${customer.phone}"
+                  }
+                  val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                  clipboard.setPrimaryClip(android.content.ClipData.newPlainText("مشتریان نمونه", copiedText))
+                  Toast.makeText(this, "${chosen.size} مشتری کپی شد.", Toast.LENGTH_LONG).show()
+                  statusText.text = "اطلاعات ${chosen.size} مشتری کپی شد."
+              }
+          }
+          deleteSelectedButton.setOnClickListener { confirmDeleteSelected() }
+  
+          '''
           s = s[:start] + replacement + s[end:]
           list_marker = '        layout.addView(customerListLayout, LinearLayout.LayoutParams(-1, -2))'
           if s.count(list_marker) != 1:
