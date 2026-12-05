@@ -166,7 +166,7 @@ jobs:
 
           # Look up a complete phone number and warn/show its saved name.
           phone_start = s.index('        phoneInput = field(')
-          phone_end = s.index('\\n        label("انتخاب سیم‌کارت")', phone_start)
+          phone_end = s.index('        label("انتخاب سیم‌کارت")', phone_start)
           phone_watcher = '''
                   var lastCheckedPhone = ""
                   phoneInput.addTextChangedListener(object : TextWatcher {
@@ -193,8 +193,6 @@ jobs:
           s = s[:phone_end] + phone_watcher + s[phone_end:]
 
           # Add inclusive from/to selection for the currently visible list.
-          search_start = s.index('        searchInput.addTextChangedListener(')
-          search_end = s.index('\\n\\n        customerCountText.visibility', search_start)
           range_controls = '''
                   val rangeRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
@@ -231,7 +229,10 @@ jobs:
                           statusText.text = "مشتریان شماره ${from} تا ${to} انتخاب شدند."
                       }
                   }'''
-          s = s[:search_end] + range_controls + s[search_end:]
+          range_anchor = '        customerCountText.visibility = android.view.View.GONE'
+          if s.count(range_anchor) != 1:
+              raise SystemExit("Range controls insertion point mismatch")
+          s = s.replace(range_anchor, range_controls + "\\n\\n" + range_anchor, 1)
 
           # Hide range controls until the list is opened.
           hide_marker = '''        customerCountText.visibility = android.view.View.GONE
