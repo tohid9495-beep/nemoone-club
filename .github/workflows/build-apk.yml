@@ -41,7 +41,6 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          s = s.replace('        val scroll = ScrollView(this)', '        fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)\\n\\n        val scroll = ScrollView(this)', 1)
           if 'android:icon="@mipmap/ic_launcher"' not in s:
               s = s.replace('<application\n', '<application\n        android:icon="@mipmap/ic_launcher"\n', 1)
           p.write_text(s)
@@ -58,6 +57,7 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/java/ir/nemooneshop/club/MainActivity.kt")
           s = p.read_text()
+          s = s.replace('        val scroll = ScrollView(this)', '        fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)' + chr(10) + chr(10) + '        val scroll = ScrollView(this)', 1)
           start = s.index('        val actionRow = LinearLayout(this).apply {')
           end = s.index('        customerListLayout = LinearLayout(this).apply', start)
           replacement = '''        customerCountText.visibility = android.view.View.GONE
