@@ -41,7 +41,13 @@ abstract class ClubDatabase : RoomDatabase() {
                     context.applicationContext,
                     ClubDatabase::class.java,
                     "nemoone_club.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            super.onCreate(db)
+                            db.execSQL("INSERT INTO customer_sequence (id, nextNumber) VALUES (1, 1)")
+                        }
+                    }).build().also { INSTANCE = it }
             }
     }
 }
