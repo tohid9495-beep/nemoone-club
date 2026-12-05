@@ -238,8 +238,8 @@ jobs:
           """
               source = source[:match.start()] + insertion + source[match.end():]
 
-          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 3", source, count=1)
-          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.2.0"', source, count=1)
+          source, a = re.subn(r"versionCode\s*=\s*\d+", "versionCode = 4", source, count=1)
+          source, b = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.2.1"', source, count=1)
 
           if a != 1 or b != 1:
               raise SystemExit("Version fields not found")
