@@ -1,5 +1,6 @@
 package ir.nemooneshop.club
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -9,5 +10,5 @@ data class Customer(
     val name: String,
     val createdAt: Long = System.currentTimeMillis(),
     val lastSmsAt: Long? = null,
-    val customerNumber: Int = 0
+    @ColumnInfo(defaultValue = "0") val customerNumber: Int = 0
 )
