@@ -27,6 +27,13 @@ jobs:
       - name: Extract Android project
         run: unzip -o source.zip -d .
 
+      - name: Apply approved v1.3.0 customer changes
+        shell: bash
+        run: |
+          python3 .github/scripts/patch_app.py
+          grep -n -E 'CustomerBackup|customerNumber|editCustomer' app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+          test -f app/src/main/java/ir/nemooneshop/club/CustomerBackup.kt
+
       - name: Apply supplied Nemoone Club launcher icon
         shell: bash
         run: |
