@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="red" cx="38%" cy="28%" r="75%"><stop stop-color="#ff2922"/><stop offset=".48" stop-color="#d90000"/><stop offset="1" stop-color="#790000"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5bf"/><stop offset=".28" stop-color="#f6d77b"/><stop offset=".58" stop-color="#c58a27"/><stop offset=".82" stop-color="#fff0a7"/><stop offset="1" stop-color="#a86612"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fffef0"/><stop offset=".42" stop-color="#ffe9a1"/><stop offset="1" stop-color="#d88b19"/></radialGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+ <path id="arc" d="M 91,256 A 165,165 0 0 1 421,256"/>
+</defs>
+<circle cx="256" cy="256" r="248" fill="#6b0900" opacity=".25" filter="url(#shadow)"/>
+<circle cx="256" cy="256" r="245" fill="url(#gold)"/>
+<circle cx="256" cy="256" r="238" fill="url(#red)" stroke="#8d4e0b" stroke-width="2"/>
+<circle cx="256" cy="256" r="231" fill="none" stroke="#ffe8a0" stroke-width="2.2"/>
+<circle cx="256" cy="256" r="224" fill="none" stroke="#a96818" stroke-width="1.5"/>
+<text font-family="Noto Naskh Arabic, DejaVu Sans, sans-serif" font-size="39" font-weight="bold" fill="#fff0ad" stroke="#8b4b08" stroke-width="1.5" paint-order="stroke" text-anchor="middle" direction="rtl">
+ <textPath href="#arc" startOffset="50%">نمونه کلاب</textPath>
+</text>
+<g fill="url(#gold)" stroke="#8d4e0b" stroke-width="2">
+ <path d="M70 244l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z"/>
+ <path d="M442 244l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z"/>
+</g>
+<circle cx="256" cy="320" r="157" fill="url(#glow)" stroke="url(#gold)" stroke-width="5"/>
+<circle cx="256" cy="320" r="149" fill="none" stroke="#fff4c9" stroke-width="2"/>
+<g stroke="#fff4c9" stroke-width="5" opacity=".52">
+ <path d="M256 174v290M183 192l146 256M110 245l292 150M110 395l292-150M183 448l146-256M256 173l0 294"/>
+</g>
+<g fill="url(#red)" stroke="#fff0b4" stroke-width="6" stroke-linejoin="round">
+ <circle cx="192" cy="268" r="25"/><path d="M151 346q0-30 41-30t41 30v61q0 17-17 17h-48q-17 0-17-17z"/>
+ <circle cx="320" cy="268" r="25"/><path d="M279 346q0-30 41-30t41 30v61q0 17-17 17h-48q-17 0-17-17z"/>
+ <circle cx="111" cy="310" r="25"/><path d="M69 385q0-31 42-31t42 31v50q0 17-17 17H86q-17 0-17-17z"/>
+ <circle cx="401" cy="310" r="25"/><path d="M359 385q0-31 42-31t42 31v50q0 17-17 17h-50q-17 0-17-17z"/>
+ <circle cx="256" cy="316" r="29"/><path d="M208 398q0-35 48-35t48 35v65q0 18-18 18h-60q-18 0-18-18z"/>
+</g>
+</svg>
