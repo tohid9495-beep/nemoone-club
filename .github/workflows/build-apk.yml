@@ -28,13 +28,6 @@ jobs:
       - name: Extract Android project
         run: unzip -o source.zip -d .
 
-      - name: Apply approved v1.3.0 customer changes
-        shell: bash
-        run: |
-          python3 .github/scripts/patch_app.py
-          grep -n -E 'CustomerBackup|customerNumber|editCustomer' app/src/main/java/ir/nemooneshop/club/MainActivity.kt
-          test -f app/src/main/java/ir/nemooneshop/club/CustomerBackup.kt
-
       - name: Apply supplied Nemoone Club launcher icon
         shell: bash
         run: |
@@ -372,6 +365,13 @@ jobs:
           p.write_text(s)
           PY
           grep -n -E "این مشتری قبلاً ثبت شده|انتخاب بازه|forEachIndexed|rangeRow" app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+
+      - name: Apply approved v1.3.0 customer changes
+        shell: bash
+        run: |
+          python3 .github/scripts/patch_app.py
+          grep -n -E 'CustomerBackup|customerNumber|editCustomer' app/src/main/java/ir/nemooneshop/club/MainActivity.kt
+          test -f app/src/main/java/ir/nemooneshop/club/CustomerBackup.kt
 
       - name: Upload source for inspection
         uses: actions/upload-artifact@v4
