@@ -136,5 +136,14 @@ if s.count(old_insert) != 1:
     raise SystemExit("Could not locate new-customer insert")
 s = s.replace(old_insert, new_insert, 1)
 
+old_row_color = """                textSize = 14f
+                isChecked = selectedPhones.contains(customer.phone)"""
+new_row_color = """                textSize = 14f
+                setTextColor(if (customer.lastSmsAt == null) 0xFFFF9800.toInt() else 0xFF000000.toInt())
+                isChecked = selectedPhones.contains(customer.phone)"""
+if s.count(old_row_color) != 1:
+    raise SystemExit("Could not uniquely locate customer checkbox text style")
+s = s.replace(old_row_color, new_row_color, 1)
+
 p.write_text(s)
 print("Patched MainActivity and copied database, entity, DAO, and backup sources.")
