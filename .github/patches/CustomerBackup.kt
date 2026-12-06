@@ -11,6 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object CustomerBackup {
+    private const val FILE_PREFIX = "nemoone-club-backup"
     private const val FILE_NAME = "nemoone-club-backup.json"
     private const val FOLDER = "Download/NemooneClubBackup"
 
@@ -19,6 +20,7 @@ object CustomerBackup {
         val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             ?: return@withContext
         val root = JSONObject(raw)
+        if (root.optString("format") != "NemooneClubBackup") return@withContext
         val customers = root.optJSONArray("customers") ?: JSONArray()
         var highestNumber = 0
         for (i in 0 until customers.length()) {
@@ -38,7 +40,7 @@ object CustomerBackup {
                 )
             )
         }
-        dao.ensureNextCustomerNumberAtLeast(root.optInt("nextCustomerNumber", highestNumber + 1))
+        dao.ensureNextCustomerNumberAtLeast(maxOf(root.optInt("nextCustomerNumber", highestNumber + 1), highestNumber + 1))
     }
 
     suspend fun save(context: Context, dao: CustomerDao, customers: List<Customer>) = withContext(Dispatchers.IO) {
@@ -78,22 +80,43 @@ object CustomerBackup {
         }
     }
 
+    // Do not require an exact RELATIVE_PATH: Android file managers and MediaStore
+    // can expose Downloads subfolders differently. Also accept Android's numbered
+    // duplicate names, then select the most complete valid backup.
     private fun findBackup(context: Context): Uri? {
-        val projection = arrayOf(MediaStore.MediaColumns._ID)
-        val selection = MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " +
-            MediaStore.MediaColumns.RELATIVE_PATH + "=?"
-        val args = arrayOf(FILE_NAME, FOLDER + "/")
+        val projection = arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DATE_MODIFIED
+        )
+        val selection = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?"
+        val args = arrayOf("$FILE_PREFIX%.json")
+        val candidates = mutableListOf<Pair<Uri, Pair<Int, Long>>>()
         context.contentResolver.query(
             MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection, selection, args,
             MediaStore.MediaColumns.DATE_MODIFIED + " DESC"
         )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                return Uri.withAppendedPath(
+            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            while (cursor.moveToNext()) {
+                val uri = Uri.withAppendedPath(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    cursor.getLong(0).toString()
+                    cursor.getLong(idColumn).toString()
                 )
+                try {
+                    val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: continue
+                    val root = JSONObject(raw)
+                    if (root.optString("format") != "NemooneClubBackup") continue
+                    val count = root.optJSONArray("customers")?.length() ?: 0
+                    candidates.add(uri to (count to cursor.getLong(dateColumn)))
+                } catch (_: Exception) {
+                    // Ignore incomplete or unrelated files with a similar name.
+                }
             }
         }
-        return null
+        return candidates.maxWithOrNull(
+            compareBy<Pair<Uri, Pair<Int, Long>>> { it.second.first }
+                .thenBy { it.second.second }
+        )?.first
     }
 }
