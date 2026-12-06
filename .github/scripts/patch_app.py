@@ -15,8 +15,12 @@ old = """        lifecycleScope.launch {
             }
         }"""
 new = """        lifecycleScope.launch {
+            var backupRestored = false
             try {
-                CustomerBackup.restore(this@MainActivity, dao)
+                backupRestored = CustomerBackup.restore(this@MainActivity, dao)
+                runOnUiThread {
+                    statusText.text = if (backupRestored) "بازیابی پشتیبان انجام شد." else "فایل پشتیبان در پوشه دانلود پیدا نشد."
+                }
             } catch (e: Exception) {
                 runOnUiThread { statusText.text = "بازیابی پشتیبان انجام نشد: " + (e.localizedMessage ?: "خطای نامشخص") }
             }
@@ -24,10 +28,14 @@ new = """        lifecycleScope.launch {
                 allCustomers = customers
                 selectedPhones.retainAll(customers.map { it.phone }.toSet())
                 renderCustomers()
-                try {
-                    CustomerBackup.save(this@MainActivity, dao, customers)
-                } catch (_: Exception) {
-                    // Ignore external-storage failures; Room remains the primary database.
+                // Never overwrite a potentially recoverable backup with the initial empty
+                // Room emission when backup discovery has not succeeded.
+                if (backupRestored || customers.isNotEmpty()) {
+                    try {
+                        CustomerBackup.save(this@MainActivity, dao, customers)
+                    } catch (_: Exception) {
+                        // Keep the existing backup if external-storage access fails.
+                    }
                 }
             }
         }"""
