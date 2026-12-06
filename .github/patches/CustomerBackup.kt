@@ -15,14 +15,16 @@ object CustomerBackup {
     private const val FILE_NAME = "nemoone-club-backup.json"
     private const val FOLDER = "Download/NemooneClubBackup"
 
-    suspend fun restore(context: Context, dao: CustomerDao) = withContext(Dispatchers.IO) {
-        val uri = findBackup(context) ?: return@withContext
+    // Returns true only when a valid backup file was found and processed.
+    suspend fun restore(context: Context, dao: CustomerDao): Boolean = withContext(Dispatchers.IO) {
+        val uri = findBackup(context) ?: return@withContext false
         val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            ?: return@withContext
+            ?: return@withContext false
         val root = JSONObject(raw)
-        if (root.optString("format") != "NemooneClubBackup") return@withContext
+        if (root.optString("format") != "NemooneClubBackup") return@withContext false
         val customers = root.optJSONArray("customers") ?: JSONArray()
         var highestNumber = 0
+        var restoredCount = 0
         for (i in 0 until customers.length()) {
             val item = customers.optJSONObject(i) ?: continue
             val phone = item.optString("phone")
@@ -39,8 +41,12 @@ object CustomerBackup {
                     customerNumber = number
                 )
             )
+            restoredCount++
         }
-        dao.ensureNextCustomerNumberAtLeast(maxOf(root.optInt("nextCustomerNumber", highestNumber + 1), highestNumber + 1))
+        dao.ensureNextCustomerNumberAtLeast(
+            maxOf(root.optInt("nextCustomerNumber", highestNumber + 1), highestNumber + 1)
+        )
+        true
     }
 
     suspend fun save(context: Context, dao: CustomerDao, customers: List<Customer>) = withContext(Dispatchers.IO) {
@@ -61,9 +67,7 @@ object CustomerBackup {
             .put("customers", array)
         val resolver = context.contentResolver
         val existing = findBackup(context)
-        val uri = if (existing != null) {
-            existing
-        } else {
+        val uri = if (existing != null) existing else {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
                 put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
@@ -76,32 +80,37 @@ object CustomerBackup {
         }
         resolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(root.toString(2)) }
         if (Build.VERSION.SDK_INT >= 29) {
-            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            resolver.update(uri, ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }, null, null)
         }
     }
 
-    // Do not require an exact RELATIVE_PATH: Android file managers and MediaStore
-    // can expose Downloads subfolders differently. Also accept Android's numbered
-    // duplicate names, then select the most complete valid backup.
+    // Search the shared MediaStore.Files index, not only the Downloads collection.
+    // This also finds JSON files that Android/file managers expose through a different
+    // Downloads collection URI or whose duplicate filename has a suffix such as (2).
     private fun findBackup(context: Context): Uri? {
+        val base = MediaStore.Files.getContentUri("external")
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
-            MediaStore.MediaColumns.DATE_MODIFIED
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.DISPLAY_NAME
         )
-        val selection = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?"
-        val args = arrayOf("$FILE_PREFIX%.json")
         val candidates = mutableListOf<Pair<Uri, Pair<Int, Long>>>()
         context.contentResolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection, selection, args,
+            base,
+            projection,
+            MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
+            arrayOf("nemoone-club-backup%.json"),
             MediaStore.MediaColumns.DATE_MODIFIED + " DESC"
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
             while (cursor.moveToNext()) {
-                val uri = Uri.withAppendedPath(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    cursor.getLong(idColumn).toString()
-                )
+                val displayName = cursor.getString(nameColumn) ?: ""
+                if (!displayName.startsWith(FILE_PREFIX) || !displayName.endsWith(".json", true)) continue
+                val uri = Uri.withAppendedPath(base, cursor.getLong(idColumn).toString())
                 try {
                     val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                         ?: continue
