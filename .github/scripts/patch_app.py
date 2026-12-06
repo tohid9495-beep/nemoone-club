@@ -7,6 +7,57 @@ for name in ("Customer.kt", "CustomerSequence.kt", "CustomerDao.kt", "ClubDataba
 
 p = root / "MainActivity.kt"
 s = p.read_text()
+
+activity_import = "import androidx.lifecycle.lifecycleScope"
+if s.count(activity_import) != 1:
+    raise SystemExit("Could not locate lifecycle import")
+s = s.replace(activity_import, activity_import + "\\nimport androidx.activity.result.contract.ActivityResultContracts", 1)
+
+class_anchor = "class MainActivity : AppCompatActivity() {"
+picker_property = """class MainActivity : AppCompatActivity() {
+    private val backupPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            lifecycleScope.launch {
+                try {
+                    val restoredCount = CustomerBackup.restoreFromUri(this@MainActivity, dao, uri)
+                    runOnUiThread {
+                        statusText.text = "بازیابی انجام شد؛ $restoredCount مشتری از فایل پشتیبان وارد شد."
+                        Toast.makeText(this@MainActivity, "$restoredCount مشتری بازیابی شد.", Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        statusText.text = "بازیابی ناموفق بود: " + (e.localizedMessage ?: "فایل معتبر نیست")
+                        Toast.makeText(this@MainActivity, "فایل پشتیبان قابل بازیابی نیست.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+"""
+if s.count(class_anchor) != 1:
+    raise SystemExit("Could not locate MainActivity class")
+s = s.replace(class_anchor, picker_property, 1)
+
+status_anchor = """        layout.addView(statusText)
+
+        label("مدیریت مشتریان")"""
+restore_button = """        layout.addView(statusText)
+
+        val restoreBackupButton = Button(this).apply {
+            text = "بازیابی فایل پشتیبان"
+            isAllCaps = false
+            textSize = 15f
+        }
+        layout.addView(restoreBackupButton, LinearLayout.LayoutParams(-1, dp(50)))
+        restoreBackupButton.setOnClickListener {
+            backupPicker.launch(arrayOf("application/json", "text/json", "*/*"))
+        }
+
+        label("مدیریت مشتریان")"""
+if s.count(status_anchor) != 1:
+    raise SystemExit("Could not locate status text insertion point")
+s = s.replace(status_anchor, restore_button, 1)
+
 old = """        lifecycleScope.launch {
             dao.observeAll().collect { customers ->
                 allCustomers = customers
