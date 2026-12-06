@@ -11,7 +11,7 @@ s = p.read_text()
 activity_import = "import androidx.lifecycle.lifecycleScope"
 if s.count(activity_import) != 1:
     raise SystemExit("Could not locate lifecycle import")
-s = s.replace(activity_import, activity_import + "\\nimport androidx.activity.result.contract.ActivityResultContracts", 1)
+s = s.replace(activity_import, activity_import + "\nimport androidx.activity.result.contract.ActivityResultContracts", 1)
 
 class_anchor = "class MainActivity : AppCompatActivity() {"
 picker_property = """class MainActivity : AppCompatActivity() {
