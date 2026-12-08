@@ -174,8 +174,15 @@ old_import = """                if (dao.find(customer.phone) == null) {
                     added++
                 } else skipped++"""
 new_import = """                if (dao.find(customer.phone) == null) {
-                    dao.insert(customer.copy(customerNumber = dao.nextCustomerNumber()))
-                    added++
+                    val requested = customer.customerNumber
+                    val numberAlreadyUsed = requested > 0 && allCustomers.any {
+                        it.customerNumber == requested && it.phone != customer.phone
+                    }
+                    val stableNumber = if (requested > 0 && !numberAlreadyUsed) requested
+                        else dao.nextCustomerNumber()
+                    dao.ensureNextCustomerNumberAtLeast(stableNumber + 1)
+                    val inserted = dao.insert(customer.copy(customerNumber = stableNumber))
+                    if (inserted != -1L) added++ else skipped++
                 } else skipped++"""
 if s.count(old_import) != 1:
     raise SystemExit("Could not locate clipboard import insert")
