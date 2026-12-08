@@ -140,7 +140,7 @@ jobs:
                   Toast.makeText(this, "ابتدا مشتریان موردنظر را انتخاب کنید.", Toast.LENGTH_SHORT).show()
               } else {
                   val copiedText = chosen.joinToString("\\n") { customer ->
-                      if (customer.name.isBlank()) customer.phone else "${customer.name} - ${customer.phone}"
+                      "${customer.customerNumber}|${customer.name}|${customer.phone}"
                   }
                   val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
                   clipboard.setPrimaryClip(android.content.ClipData.newPlainText("مشتریان نمونه", copiedText))
@@ -325,11 +325,22 @@ jobs:
                   }
                   val imported = raw.lineSequence().mapNotNull { line ->
                       val value = line.trim()
-                      val phone = value.filter { it.isDigit() }.takeLast(11)
-                      if (!phone.matches(Regex("^09\\\\d{9}$"))) null
-                      else {
-                          val name = value.substringBeforeLast(phone).trim().removeSuffix("-").trim()
-                          Customer(phone = phone, name = name)
+                      if (value.isBlank()) return@mapNotNull null
+                      val fields = value.split("|", limit = 3)
+                      if (fields.size == 3 && fields[0].toIntOrNull() != null) {
+                          val requestedNumber = fields[0].toInt()
+                          val name = fields[1].trim()
+                          val phone = fields[2].filter { it.isDigit() }.takeLast(11)
+                          if (requestedNumber > 0 && phone.matches(Regex("^09\\\\d{9}$")))
+                              Customer(phone = phone, name = name, customerNumber = requestedNumber)
+                          else null
+                      } else {
+                          val phone = value.filter { it.isDigit() }.takeLast(11)
+                          if (!phone.matches(Regex("^09\\\\d{9}$"))) null
+                          else {
+                              val name = value.substringBeforeLast(phone).trim().removeSuffix("-").trim()
+                              Customer(phone = phone, name = name)
+                          }
                       }
                   }.distinctBy { it.phone }.toList()
                   if (imported.isEmpty()) {
